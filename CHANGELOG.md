@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-10
+
 ### Added
 
 - **An Art Techno logo.** The wikilink: the double brackets of an Obsidian
@@ -21,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **README images show on PyPI.** The README's images used repository-relative
   paths, which PyPI cannot resolve, so its project page showed broken images.
   They now use absolute `raw.githubusercontent.com` URLs pinned to `main`.
+
+### Changed
+
+- **Lock refresh.** kgmodule-utils moves from 0.31.0 to 0.35.0 and filelock
+  to 4.5.0. kgmodule-utils caps sentence-transformers below 6, so the lock
+  moves it from 6.1.0 to 5.7.0. Floors are unchanged.
 
 ## [0.6.1] - 2026-11-02
 
