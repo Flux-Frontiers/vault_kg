@@ -578,7 +578,9 @@ def _build_server(repo: Path, db: Path | None, vectors: Path | None, model: str 
 
 #: ``vaultkg mcp``, the fleet's standard MCP command (:mod:`kg_utils.mcp`).
 #: Registering it imports neither ``mcp`` nor the server module.
-mcp_command = add_mcp_command(cli, _build_server)
+# package= is explicit: an editable install maps no import name to its
+# distribution, so kg_utils cannot find it for --write-plugin.
+mcp_command = add_mcp_command(cli, _build_server, package="vault-kg")
 
 
 if __name__ == "__main__":

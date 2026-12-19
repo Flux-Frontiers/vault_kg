@@ -38,7 +38,7 @@ built on [kgmodule-utils](https://github.com/Flux-Frontiers/KG_utils).
 ## Quick start
 
 ```bash
-uv tool install "vault-kg[semantic,viz,viz3d]"
+uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'
 
 vaultkg build --vault ~/brain
 vaultkg query --vault ~/brain "why do long contexts fail"

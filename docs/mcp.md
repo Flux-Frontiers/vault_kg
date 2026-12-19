@@ -32,6 +32,66 @@ Add the server to the client's MCP configuration, such as `.mcp.json`:
 | `--transport [stdio\|streamable-http]` | MCP transport. Default `stdio` |
 | `--host`, `--port` | Bind address for `streamable-http`. Default `127.0.0.1:8765` |
 | `--manifest` | Print the tools as JSON and exit, without opening the graph |
+| `--write-plugin DIRECTORY` | Write the Claude Code plugin's generated files to the directory and exit |
+
+## Claude Code plugin
+
+In Claude Code, install the `vaultkg` plugin instead of adding the entry
+above. It starts the server for the open project and adds the `vaultkg`
+skill. The plugin runs the globally installed `vaultkg` and never installs
+Python, so [install the tool](getting-started.md#install) first.
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install vaultkg@flux-frontiers
+```
+
+In `/plugin`, turn on auto-update for the `flux-frontiers` marketplace to get
+each release.
+
+- **Tool names.** Under the plugin, each tool is named
+  `mcp__plugin_vaultkg_vaultkg__<tool>`, for example
+  `mcp__plugin_vaultkg_vaultkg__query`. Every tool and its parameters are
+  listed in
+  [`plugin/skills/vaultkg/references/tools.md`](https://github.com/Flux-Frontiers/vault_kg/blob/main/plugin/skills/vaultkg/references/tools.md),
+  which is generated from the server.
+- **What it serves.** The plugin passes the open project as `--repo`, so it
+  serves the vault in the project that Claude Code is opened in. In a project
+  with no `.vaultkg/graph.sqlite`, the server stops at startup with
+  `vaultkg: no graph at <project>/.vaultkg/graph.sqlite. Build it before
+  serving it, or point --repo/--db at the built one.` and writes nothing to
+  the project.
+- **One server per vault.** If the open project is the vault, remove its
+  `vaultkg` entry from `.mcp.json`, or Claude Code starts the server twice.
+
+A vault outside the project still needs its own entry. To serve it in one
+project, add it to that project's `.mcp.json`, as in
+[Configure a client](#configure-a-client). `vaultkg-mcp --vault
+/path/to/vault` is the same command as `vaultkg mcp --repo /path/to/vault`:
+
+```json
+{
+  "mcpServers": {
+    "vaultkg": {
+      "command": "vaultkg-mcp",
+      "args": ["--vault", "/path/to/vault"]
+    }
+  }
+}
+```
+
+To serve one fixed vault from every project, add the entry at user scope
+instead:
+
+```bash
+claude mcp add --scope user vaultkg -- vaultkg-mcp --vault /path/to/vault
+```
+
+Tools from an entry named `vaultkg` are named `mcp__vaultkg__<tool>`.
+
+To regenerate the plugin's files after you change a tool, run
+`vaultkg mcp --write-plugin plugin` from the repository root.
+`tests/test_plugin.py` fails until you do.
 
 ## Tools
 

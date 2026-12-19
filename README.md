@@ -61,14 +61,14 @@ hybrid semantic-plus-structural design, each for a different kind of corpus.
 
 **Requirements:** Python >= 3.12, < 3.14
 
-To use the `vaultkg` and `vaultkg-mcp` commands from any directory, install
-them as a tool:
+`vaultkg` is a tool: install it once, with every extra, and run it against any
+vault from any directory. The Claude Code plugin runs this copy.
 
 ```bash
-uv tool install "vault-kg[semantic]"      # or: pipx install "vault-kg[semantic]"
+uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'    # or: pipx install 'vault-kg[semantic,viz,viz3d,ingest]'
 ```
 
-To use VaultKG as a library in your own project:
+`pip install` is for library use, when you import VaultKG in your own project:
 
 ```bash
 pip install "vault-kg[semantic]"
@@ -81,16 +81,17 @@ first full build downloads the embedding model, `BAAI/bge-small-en-v1.5`, about
 `snapshot` and the rest of the MCP server work, and `query` says which package
 is missing.
 
-Two more extras add the views; install them together with `semantic` or on
-their own:
+The other extras each add one feature. To install less, name only the extras
+you need:
 
 | Extra | Adds |
 |---|---|
 | `viz` | `vaultkg viz`, the interactive 2-D link graph (pyvis) |
 | `viz3d` | `vaultkg quilt` and `vaultkg viz3d`, the vault grown as a 3-D tree (PyVista, PyQt5, quiltwright) |
+| `ingest` | The PDF and office-format converters for `vaultkg add` |
 
 ```bash
-uv tool install "vault-kg[semantic,viz,viz3d]"
+uv tool install "vault-kg[semantic]"      # search, without the views or converters
 ```
 
 To work on VaultKG itself, install from a clone:
@@ -335,10 +336,42 @@ clamped: `k` 1-100, `hop` 0-5, `max_nodes` and `limit` 1-500. The first five
 tools are the canonical ones every fleet KG server shares (`kg_utils.mcp`);
 `vaultkg mcp --manifest` prints the full list. Options: `--repo` (the vault
 root; `vaultkg-mcp` also takes `--vault`), `--db`, `--vectors`, `--model`,
-`--transport stdio|streamable-http`, `--host`, `--port`, `--manifest`.
+`--transport stdio|streamable-http`, `--host`, `--port`, `--manifest`,
+`--write-plugin DIR` (write the Claude Code plugin's generated files and exit).
 
 Build the vault before you start the server. The server doesn't build it, and
 refuses to start a session if `<vault>/.vaultkg/graph.sqlite` doesn't exist.
+
+### Claude Code plugin
+
+In Claude Code, install the `vaultkg` plugin instead of editing `.mcp.json`.
+It brings the server and the VaultKG skill, and runs the globally installed
+`vaultkg` (see [Get started](#get-started)):
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install vaultkg@flux-frontiers
+```
+
+Turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to get
+each release.
+
+The plugin serves the vault in the project that Claude Code is opened in, so
+open Claude Code in a built vault. In a project with no
+`.vaultkg/graph.sqlite`, the server stops at startup with a `no graph` error
+and writes nothing to the project. A vault outside the project still needs
+its own entry: in a project's `.mcp.json`, as above, to serve it in that
+project, or at user scope to serve one fixed vault from every project
+(`vaultkg-mcp --vault` is the same command as `vaultkg mcp --repo`):
+
+```bash
+claude mcp add --scope user vaultkg -- vaultkg-mcp --vault /path/to/vault
+```
+
+Under the plugin, each tool is named `mcp__plugin_vaultkg_vaultkg__<tool>`.
+Every tool and its parameters are listed in
+[`plugin/skills/vaultkg/references/tools.md`](https://github.com/Flux-Frontiers/vault_kg/blob/main/plugin/skills/vaultkg/references/tools.md),
+which is generated from the server.
 
 ---
 
