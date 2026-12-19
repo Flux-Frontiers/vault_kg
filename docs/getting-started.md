@@ -4,20 +4,21 @@
 
 ## Install
 
-To use the `vaultkg` and `vaultkg-mcp` commands from any directory, install
-them as a tool:
+`vaultkg` is a tool: install it once, with every extra, and run it against any
+vault from any directory. The [Claude Code plugin](#claude-code-plugin) runs
+this copy.
 
 ```bash
-uv tool install "vault-kg[semantic]"      # or: pipx install "vault-kg[semantic]"
+uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'    # or: pipx install 'vault-kg[semantic,viz,viz3d,ingest]'
 ```
 
-To use VaultKG as a library in your own project:
+`pip install` is for library use, when you import VaultKG in your own project:
 
 ```bash
 pip install "vault-kg[semantic]"
 ```
 
-Pick the extras for what you need:
+To install less, name only the extras you need:
 
 | Extra | Adds | Needed by |
 |---|---|---|
@@ -25,6 +26,7 @@ Pick the extras for what you need:
 | `semantic` | PyTorch, sentence-transformers and the sqlite-vec index | a full `build`, `query`, `pack`, and the `query` / `pack` MCP tools |
 | `viz` | pyvis, through `kgmodule-utils[viz]` | `vaultkg viz` |
 | `viz3d` | PyVista, PyQt5, pyvistaqt and quiltwright | `vaultkg quilt`, `vaultkg viz3d` |
+| `ingest` | The PDF and office-format converters | `vaultkg add` on those formats |
 
 The first full build downloads the embedding model, `BAAI/bge-small-en-v1.5`,
 about 130 MB. A command that needs a missing extra stops and names the
@@ -37,6 +39,35 @@ git clone https://github.com/Flux-Frontiers/vault_kg.git
 cd vault_kg
 poetry install --with dev --all-extras
 ```
+
+## Claude Code plugin
+
+In Claude Code, the `vaultkg` plugin starts the MCP server for the open
+project and adds the `vaultkg` skill. You do not edit `.mcp.json`.
+
+1. Install the tool globally, as above. The plugin runs that copy and never
+   installs Python.
+
+2. Add the fleet marketplace and install the plugin:
+
+    ```
+    /plugin marketplace add Flux-Frontiers/KGRAG
+    /plugin install vaultkg@flux-frontiers
+    ```
+
+3. In `/plugin`, turn on auto-update for the `flux-frontiers` marketplace to
+   get each release.
+
+4. [Build the vault](#build-a-vault), then open Claude Code in the vault's
+   root folder.
+
+The plugin serves the vault in the project that Claude Code is opened in.
+Under the plugin, each tool is named `mcp__plugin_vaultkg_vaultkg__<tool>`,
+for example `mcp__plugin_vaultkg_vaultkg__query`. Every tool and its
+parameters are listed in
+[`plugin/skills/vaultkg/references/tools.md`](https://github.com/Flux-Frontiers/vault_kg/blob/main/plugin/skills/vaultkg/references/tools.md),
+which is generated from the server. To serve a vault that is not the open
+project, see [MCP server](mcp.md#claude-code-plugin).
 
 ## Build a vault
 

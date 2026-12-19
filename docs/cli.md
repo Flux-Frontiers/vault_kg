@@ -215,3 +215,4 @@ under its older name. See [MCP server](mcp.md).
 | `--transport [stdio\|streamable-http]` | MCP transport. Default `stdio` |
 | `--host`, `--port` | Bind address for `streamable-http`. Default `127.0.0.1:8765` |
 | `--manifest` | Print the tools as JSON and exit, without opening the graph |
+| `--write-plugin DIRECTORY` | Write the Claude Code plugin's generated files to the directory and exit |
