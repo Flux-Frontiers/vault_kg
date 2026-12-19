@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Added
 
 - **The `vaultkg` Claude Code plugin**, in `plugin/`. It holds
@@ -33,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'`, the copy the Claude
   Code plugin runs, and list the `ingest` extra. `pip install` stays as the
   path for library use.
+- **Lock refresh.** No other floor moves. Notable moves: huggingface-hub
+  1.32.0 to 2.8.0, transformers 5.17.0 to 5.27.1, torch 2.14.0 to 2.16.0,
+  cryptography 50.0.1 to 51.0.1, starlette 1.6.0 to 1.11.2, and ty 0.0.83 to
+  1.5.0. ty 1.5.0 renames the `unresolved-import` rule to `import-not-found`
+  (`pyproject.toml` follows), deprecates `Iterator` as a `@contextmanager`
+  return type (`_search_errors` now returns `Generator[None]`), and no longer
+  needs the `missing-argument` suppression on `plotter.reset_camera()`.
 
 ## [0.6.2] - 2026-12-10
 

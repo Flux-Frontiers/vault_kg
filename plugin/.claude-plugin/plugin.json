@@ -1,6 +1,6 @@
 {
   "name": "vaultkg",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Obsidian-style Markdown vaults as KGModule knowledge graphs: wikilinks, typed links, tags and headings, no LLM extraction",
   "author": {
     "name": "Eric G. Suchanek, PhD"
