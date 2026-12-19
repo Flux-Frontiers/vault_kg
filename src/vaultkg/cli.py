@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -43,7 +43,7 @@ def _missing_semantic() -> list[str]:
 
 
 @contextmanager
-def _search_errors() -> Iterator[None]:
+def _search_errors() -> Generator[None]:
     """Turn the ways a search can fail before it starts into CLI errors."""
     try:
         yield
@@ -449,7 +449,7 @@ def quilt(
     plotter.camera.position = frame.position
     plotter.camera.focal_point = frame.focal_point
     plotter.camera.up = frame.up
-    plotter.reset_camera()  # ty: ignore[missing-argument]
+    plotter.reset_camera()
     click.echo(
         depth_report(
             plotter,

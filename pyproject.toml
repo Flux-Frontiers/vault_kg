@@ -48,7 +48,7 @@ packages = [{ include = "vaultkg", from = "src" }]
 # ---------------------------------------------------------------------------
 [project]
 name = "vault-kg"
-version = "0.6.2"
+version = "0.7.0"
 description = "Obsidian-style Markdown vaults as KGModule knowledge graphs: wikilinks, typed links, tags and headings, no LLM extraction"
 readme = "README.md"
 license = "Elastic-2.0"
@@ -166,7 +166,7 @@ root = ["src"]
 
 [tool.ty.rules]
 # Be lenient about third-party stubs (mirrors mypy's ignore_missing_imports).
-unresolved-import = "ignore"
+import-not-found = "ignore"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

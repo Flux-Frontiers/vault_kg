@@ -1,26 +1,35 @@
-# Release Notes -- v0.6.2
+# Release Notes -- v0.7.0
 
-> Released: 2026-12-10
+> Released: 2026-12-19
 
-A maintenance release that repairs VaultKG's page on PyPI, where the README's
-images were broken. It also brings a new logo and refreshed locked
-dependencies. The package code does not change.
+VaultKG now ships as a Claude Code plugin. Install it from the fleet
+marketplace and Claude Code starts the `vaultkg` MCP server for the vault in
+the project you open, with a skill that explains how to build a vault and use
+its tools. The graph, the CLI and the MCP tools themselves do not change.
 
 ## What changed
 
-**README images show on PyPI.** They used paths that only work on GitHub, and
-now use absolute URLs.
+**The `vaultkg` Claude Code plugin.** It lives in `plugin/` and runs the
+globally installed `vaultkg`, never a project virtualenv's copy. Add it with
+`/plugin marketplace add Flux-Frontiers/KGRAG` and
+`/plugin install vaultkg@flux-frontiers`. The plugin's generated files come
+from the new `vaultkg mcp --write-plugin` option, and a test fails when they go
+stale.
 
-**A new logo.** The wikilink: the double brackets of an Obsidian link, drawn
-around two joined notes. It is the README banner and the docs site's icon.
+**Install as a global tool.** The README and the docs now lead with
+`uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'`, the copy the plugin
+runs. `pip install` remains the route for library use. The repository's own
+`.mcp.json` no longer defines servers, since the plugins provide them.
 
-**Dependencies are refreshed.** The lock takes kgmodule-utils 0.35.0, filelock
-4.5.0, and sentence-transformers 5.7.0, which kgmodule-utils now caps below 6.
+**Dependencies.** VaultKG now needs kgmodule-utils 0.37.0, which provides the
+plugin writer. The lock is refreshed across the board, including
+huggingface-hub 2.8.0, transformers 5.27.1 and torch 2.16.0.
 
 ## Upgrading
 
-`pip install -U vault-kg`; add `--refresh` if your installer caches the index.
-Existing vault graphs stay valid.
+`uv tool upgrade --refresh vault-kg` for an existing global install, or
+`pip install -U vault-kg` for library use, then install the plugin as above.
+Existing vault graphs stay valid and need no rebuild.
 
 ---
 
