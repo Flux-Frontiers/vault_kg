@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The server starts in any folder.** `vaultkg mcp` needs kgmodule-utils
+  0.39.0 or later, which opens the vault on the first tool call. In a folder
+  with no built vault each tool call returns the `no graph` error, where the
+  session used to fail at startup. Nothing is written.
+- **A default vault for every project.** Set `VAULTKG_REPO` to a built
+  vault's path and the server answers from it in any project that has no
+  vault of its own. A project's own vault answers first.
+- The README, the MCP guide and the skill describe both, and no longer
+  suggest a second user-scope server for a vault outside the project.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

@@ -2,8 +2,9 @@
 
 `vaultkg mcp` serves one built vault to any MCP client: Claude Code, Cursor,
 GitHub Copilot or Claude Desktop. `vaultkg-mcp` is the same command under its
-older name. Build the vault first; the server doesn't build it, and refuses to
-start a session if `<vault>/.vaultkg/graph.sqlite` doesn't exist.
+older name. Build the vault first; the server doesn't build it. It starts in
+any folder; while `<vault>/.vaultkg/graph.sqlite` doesn't exist, each tool call
+returns a `no graph` error, and nothing is written.
 
 The server is built on the fleet's shared base, `kg_utils.mcp`, so its first
 five tools have the same names and arguments as every other fleet KG server.
@@ -57,15 +58,36 @@ each release.
   which is generated from the server.
 - **What it serves.** The plugin passes the open project as `--repo`, so it
   serves the vault in the project that Claude Code is opened in. In a project
-  with no `.vaultkg/graph.sqlite`, the server stops at startup with
-  `vaultkg: no graph at <project>/.vaultkg/graph.sqlite. Build it before
-  serving it, or point --repo/--db at the built one.` and writes nothing to
-  the project.
+  with no `.vaultkg/graph.sqlite`, the server still starts. Each tool call
+  returns `vaultkg: no graph at <project>/.vaultkg/graph.sqlite. Build it
+  before serving it, or point --repo/--db at the built one.` and writes
+  nothing to the project. A vault built later in the session answers without
+  a restart.
 - **One server per vault.** If the open project is the vault, remove its
   `vaultkg` entry from `.mcp.json`, or Claude Code starts the server twice.
 
-A vault outside the project still needs its own entry. To serve it in one
-project, add it to that project's `.mcp.json`, as in
+### A default vault for every project
+
+To query one vault from every project, name it as the plugin's default store.
+Set `VAULTKG_REPO` to the vault's absolute path in the `env` block of
+`~/.claude/settings.json`, then restart Claude Code:
+
+```json
+{"env": {"VAULTKG_REPO": "/path/to/vault"}}
+```
+
+- **The project comes first.** A project's own built vault answers. The
+  default vault answers in every project that has none, and the server says so
+  on stderr.
+- **Nothing is written** to a project that has no vault.
+- **If neither opens,** the tool error names both paths.
+- **An explicit `--db` or `--vectors`** turns the default off.
+
+`VAULTKG_REPO` is read by `vaultkg mcp` wherever it runs, not only under the
+plugin.
+
+To serve a vault outside the project without the plugin, add it to that
+project's `.mcp.json`, as in
 [Configure a client](#configure-a-client). `vaultkg-mcp --vault
 /path/to/vault` is the same command as `vaultkg mcp --repo /path/to/vault`:
 
@@ -78,13 +100,6 @@ project, add it to that project's `.mcp.json`, as in
     }
   }
 }
-```
-
-To serve one fixed vault from every project, add the entry at user scope
-instead:
-
-```bash
-claude mcp add --scope user vaultkg -- vaultkg-mcp --vault /path/to/vault
 ```
 
 Tools from an entry named `vaultkg` are named `mcp__vaultkg__<tool>`.

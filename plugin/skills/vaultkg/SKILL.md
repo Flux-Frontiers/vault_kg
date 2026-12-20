@@ -156,8 +156,9 @@ There is no `snapshot show` command. To read one snapshot in full, use the
 
 `vaultkg mcp` serves one built vault. `vaultkg-mcp` is the same command under
 its older name, and also accepts `--vault` for `--repo`. The server does not
-build the vault and refuses to start a session when the graph is missing, so
-run `vaultkg build` first. To serve a vault without the plugin, add the server
+build the vault. It starts in any folder, and each tool call returns a
+`no graph` error until the graph exists, so run `vaultkg build` first. To
+serve a vault without the plugin, add the server
 to the client's `.mcp.json`:
 
 ```json
@@ -166,14 +167,16 @@ to the client's `.mcp.json`:
 
 Under the plugin, each tool is named `mcp__plugin_vaultkg_vaultkg__<tool>`,
 and the server serves the vault in the project that Claude Code is opened in.
-If that project has no built graph, the server stops at startup with the
-`no graph` error and creates nothing in the project. A vault outside the open
-project still needs its own entry: the `.mcp.json` entry above for one
-project, or, for every project, a user-scope entry. Its tools are named
-`mcp__vaultkg__<tool>`.
+If that project has no built graph, the server still starts, each tool call
+returns the `no graph` error, and nothing is created in the project.
 
-```bash
-claude mcp add --scope user vaultkg -- vaultkg-mcp --vault /path/to/vault
+To query one vault from every project, set `VAULTKG_REPO` to its absolute
+path in the `env` block of `~/.claude/settings.json` and restart Claude Code.
+A project's own built vault answers first; the default vault answers in
+every project that has none.
+
+```json
+{"env": {"VAULTKG_REPO": "/path/to/vault"}}
 ```
 
 | Tool | Use it to |
@@ -323,7 +326,7 @@ install the tool again with the extra added, as in [Install](#install).
 | Message or symptom | Fix |
 |---|---|
 | CLI: ``no graph at <path>; run `vaultkg build` first`` | Run `vaultkg build --vault <vault>`. Check that `--vault` is the vault root |
-| MCP session fails: `vaultkg: no graph at <path>. Build it before serving it, or point --repo/--db at the built one.` | Build the vault, or correct `--repo`, then reconnect the server |
+| MCP tool error: `vaultkg: no graph at <path>. Build it before serving it, or point --repo/--db at the built one.` | Build the vault and call again; no reconnect is needed. Or correct `--repo`, or set `VAULTKG_REPO` to a built vault |
 | CLI: ``no vector index; run `vaultkg build` without --no-index first`` | Run `vaultkg build` without `--no-index` |
 | MCP `query` or `pack`: `Vector store not found: <path>. Nothing has written it ...` | The same cause and fix. The other tools keep working |
 | `the vector index needs the semantic extra (missing ...); pip install "vault-kg[semantic]", or pass --no-index` | Install the `semantic` extra, or build with `--no-index` |
