@@ -1,35 +1,37 @@
-# Release Notes -- v0.7.0
+# Release Notes -- v0.8.0
 
-> Released: 2026-12-19
+> Released: 2026-12-20
 
-VaultKG now ships as a Claude Code plugin. Install it from the fleet
-marketplace and Claude Code starts the `vaultkg` MCP server for the vault in
-the project you open, with a skill that explains how to build a vault and use
-its tools. The graph, the CLI and the MCP tools themselves do not change.
+The VaultKG server now starts in any folder, and one vault can answer from
+every project. Under the Claude Code plugin this means the `vaultkg` tools are
+present in every session, and a wiki kept in its own repository is reachable
+from all of them. The graph, the CLI and the tools themselves do not change.
 
 ## What changed
 
-**The `vaultkg` Claude Code plugin.** It lives in `plugin/` and runs the
-globally installed `vaultkg`, never a project virtualenv's copy. Add it with
-`/plugin marketplace add Flux-Frontiers/KGRAG` and
-`/plugin install vaultkg@flux-frontiers`. The plugin's generated files come
-from the new `vaultkg mcp --write-plugin` option, and a test fails when they go
-stale.
+**The server starts in any folder.** VaultKG now needs kgmodule-utils 0.39.0,
+which opens the vault on the first tool call. In a project with no built
+vault, the session used to fail at startup and Claude Code showed no tools.
+Now each tool call returns the `no graph` error, nothing is written to the
+project, and a vault built later in the session answers without a restart.
 
-**Install as a global tool.** The README and the docs now lead with
-`uv tool install 'vault-kg[semantic,viz,viz3d,ingest]'`, the copy the plugin
-runs. `pip install` remains the route for library use. The repository's own
-`.mcp.json` no longer defines servers, since the plugins provide them.
+**A default vault for every project.** Set `VAULTKG_REPO` to a built vault's
+absolute path, for example in the `env` block of `~/.claude/settings.json`.
+A project's own vault still answers first; the default vault answers in
+every project that has none. An explicit `--db` or `--vectors` turns the
+default off.
 
-**Dependencies.** VaultKG now needs kgmodule-utils 0.37.0, which provides the
-plugin writer. The lock is refreshed across the board, including
-huggingface-hub 2.8.0, transformers 5.27.1 and torch 2.16.0.
+**Documentation.** The README, the MCP guide and the plugin's skill describe
+both changes. They no longer suggest a second, user-scope server for a vault
+outside the project; the default vault replaces it.
 
 ## Upgrading
 
-`uv tool upgrade --refresh vault-kg` for an existing global install, or
-`pip install -U vault-kg` for library use, then install the plugin as above.
-Existing vault graphs stay valid and need no rebuild.
+`uv tool upgrade vault-kg` for a global install, or `pip install -U vault-kg`
+for library use. No rebuild is needed. If you added a user-scope `vaultkg`
+server to reach one vault from every project, remove it
+(`claude mcp remove vaultkg -s user`) and set `VAULTKG_REPO` instead, then
+restart Claude Code.
 
 ---
 
