@@ -228,16 +228,20 @@ async def test_the_session_opens_the_graph_and_closes_it(
     assert closed[0]._store is not None and closed[0]._store._con is None
 
 
-def test_an_unbuilt_vault_is_refused_not_served_empty(vault: Path) -> None:
-    async def run() -> None:
-        async with create_connected_server_and_client_session(mcp_server.build_server(vault)):
-            pass
+def test_an_unbuilt_vault_starts_and_each_call_reports_it(vault: Path) -> None:
+    """The server starts in any folder; a missing graph is the call's error."""
 
-    with pytest.raises(BaseException) as info:
-        anyio.run(run)
-    assert "no graph at" in repr(info.value) or any(
-        "no graph at" in str(e) for e in getattr(info.value, "exceptions", ())
-    )
+    async def calls():
+        async with create_connected_server_and_client_session(
+            mcp_server.build_server(vault)
+        ) as client:
+            listed = await client.list_tools()
+            return listed, await client.call_tool("stats", {})
+
+    listed, result = anyio.run(calls)
+    assert listed.tools
+    assert result.isError
+    assert "no graph at" in result.content[0].text
     assert not (vault / ".vaultkg" / "graph.sqlite").exists()
 
 
