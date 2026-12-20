@@ -339,8 +339,9 @@ root; `vaultkg-mcp` also takes `--vault`), `--db`, `--vectors`, `--model`,
 `--transport stdio|streamable-http`, `--host`, `--port`, `--manifest`,
 `--write-plugin DIR` (write the Claude Code plugin's generated files and exit).
 
-Build the vault before you start the server. The server doesn't build it, and
-refuses to start a session if `<vault>/.vaultkg/graph.sqlite` doesn't exist.
+Build the vault before you query it. The server doesn't build it. It starts
+in any folder; while `<vault>/.vaultkg/graph.sqlite` doesn't exist, each tool
+call returns a `no graph` error, and nothing is written.
 
 ### Claude Code plugin
 
@@ -356,17 +357,21 @@ It brings the server and the VaultKG skill, and runs the globally installed
 Turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to get
 each release.
 
-The plugin serves the vault in the project that Claude Code is opened in, so
-open Claude Code in a built vault. In a project with no
-`.vaultkg/graph.sqlite`, the server stops at startup with a `no graph` error
-and writes nothing to the project. A vault outside the project still needs
-its own entry: in a project's `.mcp.json`, as above, to serve it in that
-project, or at user scope to serve one fixed vault from every project
-(`vaultkg-mcp --vault` is the same command as `vaultkg mcp --repo`):
+The plugin serves the vault in the project that Claude Code is opened in. In
+a project with no `.vaultkg/graph.sqlite`, the server still starts; each tool
+call returns a `no graph` error, and nothing is written to the project.
 
-```bash
-claude mcp add --scope user vaultkg -- vaultkg-mcp --vault /path/to/vault
+To query one vault from every project, name it as the default store. Set
+`VAULTKG_REPO` to the vault's absolute path in the `env` block of
+`~/.claude/settings.json`, then restart Claude Code:
+
+```json
+{"env": {"VAULTKG_REPO": "/path/to/vault"}}
 ```
+
+A project's own built vault answers first. The default vault answers in every
+project that has none. An explicit `--db` or `--vectors` turns the default
+off.
 
 Under the plugin, each tool is named `mcp__plugin_vaultkg_vaultkg__<tool>`.
 Every tool and its parameters are listed in
