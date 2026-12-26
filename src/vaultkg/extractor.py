@@ -18,13 +18,16 @@ Edges
 ``TAGGED``      note -> tag
 typed           ``supports:: [[X]]`` or ``supports: ["[[X]]"]`` in frontmatter
                 becomes ``SUPPORTS``; any key works, normalised by
-                :func:`~vaultkg.parse.relation_name`
+                :func:`~vaultkg.parse.relation_name`. Open Knowledge Format
+                keys take a path: ``x-kc-extends: ["/wiki/X.md"]`` is
+                ``EXTENDS``, ``superseded_by: "/wiki/X.md"`` is
+                ``SUPERSEDED_BY``
 
 Wikilinks resolve the way Obsidian resolves them: an exact vault path first,
 then a path relative to the linking note, then the file name anywhere in the
 vault (same folder preferred, then the shortest path), then a frontmatter
-alias. A Markdown link is a path (relative to the note, else to the vault
-root) and never resolves by name, so it is never ambiguous. A
+alias. A Markdown link is a path (from the vault root when it starts with
+``/``, else relative to the note, else to the vault root) and never resolves by name, so it is never ambiguous. A
 ``#Heading`` anchor that matches a heading in the target points the edge at
 that heading. Repeated links between the same two nodes with the same
 relation collapse into one edge whose weight is the count.
@@ -283,6 +286,8 @@ class VaultExtractor(KGExtractor):
         }
         if isinstance(fm.get("type"), str):
             meta["type"] = fm["type"]
+        if status := _status(fm):
+            meta["status"] = status
         if aliases:
             meta["aliases"] = aliases
         if note.parsed.tags:
@@ -306,6 +311,8 @@ class VaultExtractor(KGExtractor):
         stack: list[tuple[Heading, str, str]] = []  # (heading, id, trail)
         used: dict[str, int] = {}
         lines = note.parsed.lines
+        # A search can return a section without its note, so it says so too.
+        status = _status(note.parsed.frontmatter)
         for h in note.parsed.headings:
             while stack and stack[-1][0].level >= h.level:
                 stack.pop()
@@ -326,7 +333,8 @@ class VaultExtractor(KGExtractor):
                 lineno=h.line,
                 end_lineno=h.end_line,
                 docstring=_snip(f"{trail}\n\n{section}", SECTION_TEXT_CHARS),
-                metadata={"level": h.level, "note": note.path},
+                metadata={"level": h.level, "note": note.path}
+                | ({"status": status} if status else {}),
             )
             stack.append((h, hid, trail))
 
@@ -353,7 +361,10 @@ class _Resolver:
         :return: ``(node_id, ambiguous)``. ``node_id`` is ``None`` for a link to
             the linking note itself with no anchor.
         """
-        target = (unquote(link.target) if link.markdown else link.target).strip().lstrip("/")
+        target = (unquote(link.target) if link.markdown else link.target).strip()
+        # A path written ``/X.md`` is from the vault root, never the note's folder.
+        rooted = link.markdown and target.startswith("/")
+        target = target.lstrip("/")
         if not target:
             # [[#Heading]]: a link within the same note.
             return self._heading(src, link.anchor), False
@@ -367,14 +378,14 @@ class _Resolver:
         if target.endswith("/"):
             # A folder link, as GitHub renders it: the folder's README/index.
             for page in ("README", "index"):
-                note, _ = self._note(src, target + page, exact=True)
+                note, _ = self._note(src, target + page, exact=True, rooted=rooted)
                 if note is not None:
                     return f"note:{note.path}", False
             return "missing:" + _fold(target), False
         # A Markdown link is a path, relative to the note or to the vault root,
         # never a name to search for; only a wikilink resolves by name.
         note, ambiguous = self._note(
-            src, target[:-3] if ext == ".md" else target, exact=link.markdown
+            src, target[:-3] if ext == ".md" else target, exact=link.markdown, rooted=rooted
         )
         if note is None:
             return "missing:" + _fold(target), False
@@ -383,8 +394,12 @@ class _Resolver:
         hid = self._heading(note, link.anchor) if link.anchor else None
         return hid or f"note:{note.path}", ambiguous
 
-    def _note(self, src: _Note, target: str, *, exact: bool = False) -> tuple[_Note | None, bool]:
+    def _note(
+        self, src: _Note, target: str, *, exact: bool = False, rooted: bool = False
+    ) -> tuple[_Note | None, bool]:
         key = _fold(target)
+        if rooted:
+            return self.by_key.get(_fold(posixpath.normpath(target))), False
         if "/" in key or exact:
             rel = _fold(posixpath.normpath(posixpath.join(posixpath.dirname(src.path), key)))
             for cand in (rel, key) if exact else (key, rel):
@@ -434,6 +449,12 @@ def _as_strings(value: Any) -> list[str]:
     if isinstance(value, list):
         return [str(v) for v in value if v is not None and str(v).strip()]
     return []
+
+
+def _status(fm: dict[str, Any]) -> str:
+    """A note's frontmatter ``status``, lower-cased; empty when it has none."""
+    raw = fm.get("status")
+    return raw.strip().lower() if isinstance(raw, str) else ""
 
 
 def _note_dates(fm: dict[str, Any]) -> dict[str, str]:

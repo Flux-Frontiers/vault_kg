@@ -109,7 +109,7 @@ If the vault is a git repository, ignore `.vaultkg/*.sqlite` and
 | `EMBEDS` | `![[Page]]`, `![[image.png]]` |
 | `CONTAINS` | note -> heading -> subheading, tag -> nested tag |
 | `TAGGED` | note -> tag |
-| typed | An inline field or a frontmatter key that holds wikilinks; see [Write and read typed links](#write-and-read-typed-links) |
+| typed | An inline field or a frontmatter key that holds wikilinks or Open Knowledge Format paths; see [Write and read typed links](#write-and-read-typed-links) |
 
 - A repeated heading in one note gets a numbered id: `#notes`, then `#notes~2`.
 - Wikilinks resolve as in Obsidian, in this order: the exact vault path, a
@@ -264,6 +264,15 @@ The claim holds (extends:: [[Search#Ranking]]) in most cases.
 - These frontmatter keys describe the note and are never read as links:
   `aliases`, `alias`, `tags`, `tag`, `title`, `type`, `cssclasses`,
   `cssclass`, `publish`.
+- Open Knowledge Format (OKF) vaults, such as those Google's Knowledge
+  Compiler writes, use paths: `x-kc-extends: ["/wiki/Search.md"]` is
+  `EXTENDS` and `superseded_by: "/wiki/New.md"` is `SUPERSEDED_BY`. Paths are
+  read under any `x-kc-` key, and under `superseded_by`, `supersedes`,
+  `extends`, `contradicts`, `corroborates` and `complements`.
+
+`query` and `pack` rank a note with `status: deprecated` lower
+(`relevance.status_factor`) and put the note that supersedes it in its place
+(`relevance.replaces`). Other statuses are recorded and do not affect ranking.
 
 To read them, call `note_links("wiki/Retrieval", rel="SUPPORTS")` or run
 `vaultkg links wiki/Retrieval --rel supports`. The filter ignores case but not

@@ -93,7 +93,8 @@ typed links, tags and warnings. See [Graph health](health.md).
 ### `vaultkg query Q`
 
 Semantic search over notes and sections, then expansion along their links.
-Each line is `score  hop  kind  id`.
+Each line is `score  hop  kind  id`, then `(deprecated)` or `(replaces ID)`
+where a note's [status](graph.md#status) moved it.
 
 | Option | Meaning |
 |---|---|

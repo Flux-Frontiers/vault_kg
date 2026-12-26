@@ -208,7 +208,7 @@ commands need only a built graph.
 | `EMBEDS` | `![[Page]]`, `![[image.png]]` |
 | `CONTAINS` | note -> heading -> subheading, tag -> nested tag |
 | `TAGGED` | note -> tag |
-| typed | Dataview inline fields (`(supports:: [[X]])`, `- up:: [[Home]]`) and frontmatter keys holding wikilinks (`contradicts: ["[[Y]]"]`). These become `SUPPORTS`, `UP`, `CONTRADICTS` and so on. |
+| typed | Dataview inline fields (`(supports:: [[X]])`, `- up:: [[Home]]`) and frontmatter keys holding wikilinks (`contradicts: ["[[Y]]"]`) or Open Knowledge Format paths (`x-kc-extends: ["/wiki/Y.md"]`, `superseded_by: "/wiki/Y.md"`). These become `SUPPORTS`, `UP`, `CONTRADICTS` and so on. |
 
 Links resolve the way Obsidian resolves them, in this order:
 
@@ -220,6 +220,10 @@ Links resolve the way Obsidian resolves them, in this order:
 `[[Page#Heading]]` points at the heading. A Markdown link is a path and never
 resolves by name. Wikilinks inside code blocks, inline code and `%% comments %%`
 are ignored. A link that matched several same-named notes is marked `ambiguous`.
+
+A note marked `status: deprecated` ranks lower in `query` and `pack`, and the
+note that supersedes it takes its place. Any other status is recorded on the
+note and leaves ranking alone.
 
 Frontmatter `date` becomes the fleet's `occurred_start` and `created` becomes
 `recorded_at`, so KGRAG time-scoped queries can filter notes by date. File
