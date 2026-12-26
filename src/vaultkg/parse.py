@@ -2,8 +2,9 @@
 
 Everything here is syntax, not interpretation: frontmatter is YAML, a heading
 is an ATX ``#`` line, a link is ``[[...]]`` or ``[...](x.md)``, a typed link is
-a Dataview inline field (``key:: [[X]]``) or a frontmatter key whose value holds
-wikilinks. Nothing is inferred from prose, so the same file always yields the
+a Dataview inline field (``key:: [[X]]``), a frontmatter key whose value holds
+wikilinks, or an Open Knowledge Format (OKF) frontmatter key whose value is a
+file path (``superseded_by: "/wiki/X.md"``). Nothing is inferred from prose, so the same file always yields the
 same parts.
 
 Code is not markup: wikilinks, tags and fields inside fenced blocks, inline
@@ -42,6 +43,17 @@ FIELD_KEY = re.compile(r"([A-Za-z][\w-]*)::")
 RESERVED_KEYS = frozenset(
     {"aliases", "alias", "tags", "tag", "title", "type", "cssclasses", "cssclass", "publish"}
 )
+
+#: Prefix Google's Knowledge Compiler puts on its typed-link keys in an OKF
+#: vault. It is dropped, so ``x-kc-extends`` and ``extends::`` are one relation.
+OKF_PREFIX = "x-kc-"
+#: OKF frontmatter keys whose value is a note path rather than a wikilink. A
+#: fixed list, because a path in any other key (``cover: a.png``, ``source:
+#: b.md``) says nothing about how two notes relate.
+OKF_PATH_KEYS = frozenset(
+    {"superseded_by", "supersedes", "extends", "contradicts", "corroborates", "complements"}
+)
+URL_SCHEME = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
 
 
 @dataclass(frozen=True)
@@ -255,16 +267,17 @@ def _headings(masked: list[str], body_start: int) -> list[Heading]:
 
 
 def _frontmatter_links(frontmatter: dict[str, Any]) -> list[Link]:
-    """Typed links from frontmatter keys whose values hold wikilinks.
+    """Typed links from frontmatter keys whose values hold wikilinks or OKF paths.
 
     :param frontmatter: Parsed frontmatter.
-    :return: One :class:`Link` per wikilink, relation set from the key.
+    :return: One :class:`Link` per target, relation set from the key.
     """
     links: list[Link] = []
     for key in sorted(frontmatter):
         if key.lower() in RESERVED_KEYS:
             continue
-        rel = relation_name(key)
+        prefixed = key.lower().startswith(OKF_PREFIX)
+        rel = relation_name(key[len(OKF_PREFIX) :] if prefixed else key)
         if not rel:
             continue
         stack: list[Any] = [frontmatter[key]]
@@ -280,7 +293,12 @@ def _frontmatter_links(frontmatter: dict[str, Any]) -> list[Link]:
         raw_value = frontmatter[key]
         bare_nested = _bare_nested_links(raw_value)
         for text in values:
-            for m in WIKILINK.finditer(text):
+            wikilinks = list(WIKILINK.finditer(text))
+            if not wikilinks and text not in bare_nested:
+                if prefixed or key.lower() in OKF_PATH_KEYS:
+                    links.extend(_okf_links(text, rel, by_name=prefixed))
+                continue
+            for m in wikilinks:
                 page, anchor, alias = split_target(m.group(2))
                 if page or anchor:
                     links.append(Link(page, anchor, alias, 0, bool(m.group(1)), rel))
@@ -288,6 +306,32 @@ def _frontmatter_links(frontmatter: dict[str, Any]) -> list[Link]:
             p, anchor, alias = split_target(page)
             if p:
                 links.append(Link(p, anchor, alias, 0, False, rel))
+    return links
+
+
+def _okf_links(text: str, relation: str, *, by_name: bool) -> list[Link]:
+    """Links in one OKF frontmatter value that holds no wikilink.
+
+    The value is a path (``/wiki/X.md``) or a Markdown link. URLs are skipped.
+
+    :param text: One string from the key's value.
+    :param relation: Relation for the links.
+    :param by_name: Also read a value that is not a path as a note name. Only
+        safe under :data:`OKF_PREFIX`: a plain ``extends:`` key may hold prose.
+    :return: The links found.
+    """
+    targets = [m.group(3).strip("<>") for m in MDLINK.finditer(text)] or [text.strip()]
+    links: list[Link] = []
+    for target in targets:
+        if URL_SCHEME.match(target):
+            continue
+        page, _, anchor = target.partition("#")
+        page, anchor = page.strip(), anchor.strip()
+        if not page:
+            continue
+        is_path = page.lower().endswith(".md") or (by_name and "/" in page)
+        if is_path or by_name:
+            links.append(Link(page, anchor, "", 0, False, relation, is_path))
     return links
 
 

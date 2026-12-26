@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Typed links in Open Knowledge Format vaults.** Google's Knowledge Compiler
+  writes them in frontmatter as file paths, which were dropped. A path, a
+  Markdown link or a note name under an `x-kc-` key is now a typed edge, with
+  the prefix dropped (`x-kc-extends` is `EXTENDS`), and so is a `.md` path or
+  a Markdown link under `superseded_by`, `supersedes`, `extends`,
+  `contradicts`, `corroborates` or `complements`.
+- **Note status.** Frontmatter `status` is stored on the note and its
+  sections. `query` and `pack` rank a `deprecated` note behind current ones at
+  the same hop, multiply its score by 0.4 (`relevance.status_factor`), and put
+  the note that supersedes it in its place (`relevance.replaces`). Other
+  statuses do not affect ranking. `vaultkg query` marks both.
+
+Rebuild a vault with `vaultkg build` to pick these up.
+
+### Changed
+
+- A wikilink under an `x-kc-` key gives `EXTENDS`, not `X_KC_EXTENDS`.
+
+### Fixed
+
+- A Markdown link that starts with `/` resolves from the vault root only. A
+  same-named file beside the linking note used to win, so `/index.md` could
+  point at the folder's own `index.md`.
+
 ## [0.8.0] - 2026-12-20
 
 ### Changed

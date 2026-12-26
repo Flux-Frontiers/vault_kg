@@ -115,7 +115,7 @@ To regenerate the plugin's files after you change a tool, run
 | `stats()` | Nodes and edges by kind and relation (the fleet stats shape), plus note, heading, tag and unresolved-link counts |
 | `query(q, k, hop, max_nodes, rels)` | Semantic hits on notes and sections, expanded along their links |
 | `pack(q, k, hop, max_nodes, rels)` | The same search with each note's or section's text, as Markdown |
-| `get_node(node_id)` | One node and its metadata: title, tags, aliases, dates |
+| `get_node(node_id)` | One node and its metadata: title, tags, aliases, status, dates |
 | `neighbors(node_id, rels, direction, limit)` | A node's edges in either direction and the nodes at their far ends |
 | `note_links(node_id, direction, rel, limit)` | Outgoing links, or with `direction="in"` backlinks, including links to the note's sections |
 | `analyze_vault()` | The [graph-health report](health.md) |
@@ -124,7 +124,8 @@ To regenerate the plugin's files after you change a tool, run
 | `snapshot_diff(key_a, key_b)` | The change between two snapshots |
 
 `query` and `pack` need the `semantic` extra and a build with the
-vector index; without one they return an error saying so.
+vector index; without one they return an error saying so. Both rank
+[deprecated notes](graph.md#status) lower and put their replacements first.
 
 A `node_id` is a node id or a note's vault path, as on the command line.
 `note_links` returns, for each link, the relation, the node at the other end,

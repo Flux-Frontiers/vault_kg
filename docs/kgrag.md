@@ -25,5 +25,8 @@ vault as unavailable rather than failing. The `vault` kind ships in kg-rag
 - Notes with frontmatter `date` or `created` carry the fleet's
   `occurred_start` and `recorded_at` keys, so a KGRAG query scoped to a time
   range filters vault notes with everything else.
+- Hits carry the note's `status`. A deprecated note's score is lowered before
+  KGRAG merges it with other graphs, and its replacement takes its place; see
+  [Status](graph.md#status).
 - KGRAG's `stats` for a vault adds its note, heading, tag and
   unresolved-link counts to the standard envelope.

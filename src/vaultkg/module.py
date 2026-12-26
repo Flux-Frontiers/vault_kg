@@ -9,13 +9,22 @@ from typing import Any
 
 import yaml
 from kg_utils.extractor import KGExtractor
-from kg_utils.pipeline import KGModule
+from kg_utils.pipeline import (
+    KGModule,
+    compute_span,
+    docstring_signal,
+    lexical_overlap_score,
+    make_snippet,
+    query_tokens,
+    read_source,
+    safe_join,
+)
 from kg_utils.specs import QueryResult, SnippetPack
 from kg_utils.store import GraphStore
 from kg_utils.validation import bounded_int
 
 from vaultkg import __version__
-from vaultkg.analysis import VaultHealth, render_report, vault_health
+from vaultkg.analysis import VaultHealth, note_of, render_report, vault_health
 from vaultkg.extractor import STRUCTURAL_RELS, VaultExtractor
 
 _KIND_PRIORITY = {"note": 0, "heading": 1, "tag": 2, "attachment": 3}
@@ -25,6 +34,13 @@ _ID_PREFIXES = ("note:", "heading:", "tag:", "attachment:", "missing:")
 #: Upper bound on :meth:`VaultKG.links` results and on node id length.
 MAX_LIMIT = 500
 MAX_ID_LEN = 500
+
+#: The ``status`` that marks a note as out of date, and the factor its search
+#: score is multiplied by. Both follow the Open Knowledge Format and Google's
+#: Knowledge Compiler. Other values (``draft``, ``archived``, a vault's own)
+#: are recorded on the node but leave ranking alone.
+DEPRECATED = "deprecated"
+DEPRECATED_FACTOR = 0.4
 
 #: What the SDK's generic ``GraphStore.stats()`` computes for a code graph. A
 #: vault has no modules or functions, so these are dropped rather than
@@ -155,9 +171,19 @@ class VaultKG(KGModule):
         :param k: Seed hits.
         :param hop: Expansion hops along links, embeds, tags and headings.
         :param rels: Relations to expand along; default every relation present.
-        :return: Ranked nodes and the edges among them.
+        :return: Ranked nodes and the edges among them. Deprecated notes are
+            demoted; see :meth:`_demote_deprecated`.
         """
-        return super().query(q, k=k, hop=hop, rels=rels or self.relations(), **kw)
+        rels = rels or self.relations()
+        if not self._has_deprecated():
+            return super().query(q, k=k, hop=hop, rels=rels, **kw)
+        # Rank the whole expansion, then cut: a replacement past the cap must
+        # still be able to take its deprecated note's place.
+        cap = kw.pop("max_nodes", 25)
+        self._validate_query_args(q, k=k, hop=hop, max_nodes=cap)
+        res = super().query(q, k=k, hop=hop, rels=rels, max_nodes=self.max_max_nodes, **kw)
+        self._demote_deprecated(res, cap)
+        return res
 
     def pack(
         self, q: str, *, k: int = 8, hop: int = 1, rels: tuple[str, ...] | None = None, **kw: Any
@@ -168,9 +194,128 @@ class VaultKG(KGModule):
         :param k: Seed hits.
         :param hop: Expansion hops.
         :param rels: Relations to expand along; default every relation present.
-        :return: The pack.
+        :return: The pack, with deprecated notes demoted as in :meth:`query`.
         """
-        return super().pack(q, k=k, hop=hop, rels=rels or self.relations(), **kw)
+        rels = rels or self.relations()
+        if not self._has_deprecated():
+            return super().pack(q, k=k, hop=hop, rels=rels, **kw)
+        cap = kw.pop("max_nodes", 15)
+        self._validate_query_args(q, k=k, hop=hop, max_nodes=cap)
+        res = super().pack(q, k=k, hop=hop, rels=rels, max_nodes=None, **kw)
+        span = {"context": kw.get("context", 5), "max_lines": kw.get("max_lines", 60)}
+        self._demote_deprecated(res, cap, snippet_span=span)
+        return res
+
+    def _has_deprecated(self) -> bool:
+        """Whether any note in the built graph is deprecated."""
+        sql = "SELECT 1 FROM nodes WHERE json_extract(metadata, '$.status') = ? LIMIT 1"
+        return self.store.con.execute(sql, (DEPRECATED,)).fetchone() is not None
+
+    def _replacements(self, note_id: str) -> set[str]:
+        """Notes that replace one: its ``SUPERSEDED_BY``, or what ``SUPERSEDES`` it.
+
+        :param note_id: A ``note:`` id.
+        :return: ``note:`` ids.
+        """
+        rows = self.store.con.execute(
+            "SELECT dst FROM edges WHERE src = ? AND rel = 'SUPERSEDED_BY' "
+            "UNION SELECT src FROM edges WHERE dst = ? AND rel = 'SUPERSEDES'",
+            (note_id, note_id),
+        )
+        return {n for (nid,) in rows if (n := note_of(nid))} - {note_id}
+
+    def _fetch_replacement(
+        self, note_id: str, old: dict[str, Any], q: str, snippet_span: dict[str, int] | None
+    ) -> dict[str, Any] | None:
+        """A replacement note the expansion did not reach, as a result node.
+
+        A search that hits a *section* of a deprecated note is a hop short of
+        the note's own links, so the replacement is read from the store.
+
+        :param note_id: The replacement.
+        :param old: The deprecated node's ``relevance``.
+        :param q: The query.
+        :param snippet_span: ``context`` and ``max_lines`` for a pack's
+            snippet, or ``None`` for a query.
+        :return: The node, or ``None`` if the store has none.
+        """
+        node = self.store.node(note_id)
+        if node is None or (node.get("metadata") or {}).get("status") == DEPRECATED:
+            return None
+        node["relevance"] = {
+            **old,
+            "lexical": lexical_overlap_score(query_tokens(q), node),
+            "docstring_signal": docstring_signal(node.get("docstring")),
+            "hop": old["hop"] + 1,
+        }
+        if snippet_span is not None:
+            path = node["module_path"]
+            lines, digest = read_source(safe_join(self.repo_root, path))
+            recorded = self.store.source_hashes() or {}
+            # As in the base pack: no text from a file changed since the build.
+            if lines and digest == recorded.get(path, digest):
+                start, end = compute_span(
+                    node["kind"],
+                    node["lineno"],
+                    node["end_lineno"],
+                    file_nlines=len(lines),
+                    **snippet_span,
+                )
+                node["snippet"] = make_snippet(path, lines, start, end)
+        return node
+
+    def _demote_deprecated(
+        self,
+        res: QueryResult | SnippetPack,
+        cap: int | None,
+        snippet_span: dict[str, int] | None = None,
+    ) -> None:
+        """Rank deprecated notes last among equals and put replacements in their place.
+
+        A node of a deprecated note moves behind the current nodes at the same
+        hop, and its score is multiplied by :data:`DEPRECATED_FACTOR` (recorded
+        as ``relevance["status_factor"]``), so it also ranks lower when KGRAG
+        merges several graphs by score. Its replacement takes the vacated rank and score and names the note it
+        replaces in ``relevance["replaces"]``. Finding a replacement follows a
+        link, so ``hop=0`` only demotes. Nothing is dropped except by ``cap``.
+
+        :param res: Result to reorder in place, ranked best first.
+        :param cap: Most nodes to keep, or ``None`` for all.
+        :param snippet_span: See :meth:`_fetch_replacement`.
+        """
+        rank: dict[str, tuple[int, bool, int]] = {}
+        first: dict[str, dict[str, Any]] = {}  # note id -> its best current node
+        outdated: list[tuple[int, dict[str, Any]]] = []
+        for i, n in enumerate(res.nodes):
+            is_old = (n.get("metadata") or {}).get("status") == DEPRECATED
+            rank[n["id"]] = (n["relevance"]["hop"], is_old, i)
+            if is_old:
+                outdated.append((i, n))
+            elif owner := note_of(n["id"]):
+                first.setdefault(owner, n)
+        for i, n in outdated:
+            old, note_id = n["relevance"], note_of(n["id"]) or ""
+            for replacement in sorted(self._replacements(note_id)):
+                new = first.get(replacement)
+                if new is None and old["hop"] < res.hop:
+                    new = self._fetch_replacement(replacement, old, res.query, snippet_span)
+                    if new is not None:
+                        first[replacement] = new
+                        rank[new["id"]] = (new["relevance"]["hop"], False, i)
+                        res.nodes.append(new)
+                if new is None:
+                    continue
+                rank[new["id"]] = min(rank[new["id"]], (old["hop"], False, i))
+                new["relevance"].setdefault("replaces", note_id)
+                for key in ("score", "semantic"):
+                    new["relevance"][key] = max(new["relevance"][key], old[key])
+        for _, n in outdated:
+            n["relevance"]["status_factor"] = DEPRECATED_FACTOR
+            for key in ("score", "semantic"):
+                n["relevance"][key] *= DEPRECATED_FACTOR
+        res.nodes = sorted(res.nodes, key=lambda n: rank[n["id"]])[:cap]
+        res.edges = self.store.edges_within({n["id"] for n in res.nodes})
+        res.returned_nodes = len(res.nodes)
 
     # ------------------------------------------------------------ reporting
     def stats(self) -> dict[str, Any]:

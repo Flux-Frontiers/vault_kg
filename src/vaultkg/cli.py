@@ -213,8 +213,11 @@ def query(vault: str, q: str, k: int, hop: int, as_json: bool) -> None:
         return
     for n in res.nodes:
         rel = n.get("relevance", {})
+        note = "  (deprecated)" if "status_factor" in rel else ""
+        if "replaces" in rel:
+            note = f"  (replaces {rel['replaces']})"
         click.echo(
-            f"{rel.get('semantic', 0):.3f}  hop{rel.get('hop', 0)}  {n['kind']:<8} {n['id']}"
+            f"{rel.get('semantic', 0):.3f}  hop{rel.get('hop', 0)}  {n['kind']:<8} {n['id']}{note}"
         )
 
 
