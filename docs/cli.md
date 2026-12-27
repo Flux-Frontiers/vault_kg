@@ -139,7 +139,7 @@ name. KEY defaults to a UTC timestamp.
 
 | Option | Meaning |
 |---|---|
-| `--force` | Save even if nothing changed since the last snapshot |
+| `--force` | Keep the last snapshot and add a new one when nothing changed; without it, the new save replaces the last one |
 
 ### `vaultkg snapshot list`
 
