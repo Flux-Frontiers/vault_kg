@@ -104,6 +104,21 @@ project's `.mcp.json`, as in
 
 Tools from an entry named `vaultkg` are named `mcp__vaultkg__<tool>`.
 
+## Codex plugin
+
+The same plugin installs in Codex. Install the tool globally as above, then:
+
+```bash
+codex plugin marketplace add Flux-Frontiers/KGRAG
+codex plugin add vaultkg@flux-frontiers
+```
+
+Remove any `[mcp_servers.vaultkg]` entry from `.codex/config.toml`: it takes
+precedence over the plugin's server. The plugin forwards `VAULTKG_REPO`,
+`KG_EMBED_DEVICE` and `KGRAG_MODEL_DIR` from your environment.
+
+## Regenerating the plugin
+
 To regenerate the plugin's files after you change a tool, run
 `vaultkg mcp --write-plugin plugin` from the repository root.
 `tests/test_plugin.py` fails until you do.

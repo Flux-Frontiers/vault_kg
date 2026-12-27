@@ -358,7 +358,14 @@ It brings the server and the VaultKG skill, and runs the globally installed
 /plugin install vaultkg@flux-frontiers
 ```
 
-Turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to get
+The same plugin installs in Codex:
+
+```bash
+codex plugin marketplace add Flux-Frontiers/KGRAG
+codex plugin add vaultkg@flux-frontiers
+```
+
+In Claude Code, turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to get
 each release.
 
 The plugin serves the vault in the project that Claude Code is opened in. In

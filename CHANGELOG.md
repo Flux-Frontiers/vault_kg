@@ -20,12 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same hop, multiply its score by 0.4 (`relevance.status_factor`), and put
   the note that supersedes it in its place (`relevance.replaces`). Other
   statuses do not affect ranking. `vaultkg query` marks both.
+- The `vaultkg` plugin also installs in Codex, from the same `flux-frontiers`
+  marketplace.
 
 Rebuild a vault with `vaultkg build` to pick these up.
 
 ### Changed
 
 - A wikilink under an `x-kc-` key gives `EXTENDS`, not `X_KC_EXTENDS`.
+- Requires `kgmodule-utils>=0.40.0`, for the generated Codex files.
 
 ### Fixed
 
