@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
 ### Added
 
 - **Typed links in Open Knowledge Format vaults.** Google's Knowledge Compiler
@@ -35,6 +37,8 @@ Rebuild a vault with `vaultkg build` to pick these up.
 - A Markdown link that starts with `/` resolves from the vault root only. A
   same-named file beside the linking note used to win, so `/index.md` could
   point at the folder's own `index.md`.
+- The docs said an unchanged `snapshot save` is skipped. It replaces the last
+  snapshot under the new key; `--force` keeps both.
 
 ## [0.8.0] - 2026-12-20
 

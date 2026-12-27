@@ -61,8 +61,8 @@ vaultkg snapshot diff --vault ~/brain v1 v2
 v1                               notes      7  links       9  orphans     1  wanted     2
 ```
 
-`snapshot save` skips a save when nothing changed since the last snapshot;
-`--force` saves anyway. `snapshot diff` reports the change in every figure
-between two snapshots, so you can see whether a week of writing added links
-or only notes. Snapshots are small JSON files under `.vaultkg/snapshots/`,
-worth keeping in version control.
+When nothing changed since the last snapshot, `snapshot save` replaces it
+under the new key; `--force` keeps both. `snapshot diff` reports the change in
+every figure between two snapshots, so you can see whether a week of writing
+added links or only notes. Snapshots are small JSON files under
+`.vaultkg/snapshots/`, worth keeping in version control.

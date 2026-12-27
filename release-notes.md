@@ -1,37 +1,37 @@
-# Release Notes -- v0.8.0
+# Release Notes -- v0.9.0
 
-> Released: 2026-12-20
+> Released: 2026-12-27
 
-The VaultKG server now starts in any folder, and one vault can answer from
-every project. Under the Claude Code plugin this means the `vaultkg` tools are
-present in every session, and a wiki kept in its own repository is reachable
-from all of them. The graph, the CLI and the tools themselves do not change.
+VaultKG now reads the typed links that Google's Knowledge Compiler writes, and
+notes marked as deprecated no longer outrank the notes that replace them.
 
 ## What changed
 
-**The server starts in any folder.** VaultKG now needs kgmodule-utils 0.39.0,
-which opens the vault on the first tool call. In a project with no built
-vault, the session used to fail at startup and Claude Code showed no tools.
-Now each tool call returns the `no graph` error, nothing is written to the
-project, and a vault built later in the session answers without a restart.
+**Open Knowledge Format links.** These vaults keep typed links in frontmatter
+as file paths, and VaultKG used to drop them. A path, a Markdown link or a note
+name under an `x-kc-` key is now a typed edge, so `x-kc-extends` gives
+`EXTENDS`. Paths under `superseded_by`, `supersedes`, `extends`, `contradicts`,
+`corroborates` and `complements` work the same way. A wikilink under
+`x-kc-extends` also gives `EXTENDS` now, not `X_KC_EXTENDS`.
 
-**A default vault for every project.** Set `VAULTKG_REPO` to a built vault's
-absolute path, for example in the `env` block of `~/.claude/settings.json`.
-A project's own vault still answers first; the default vault answers in
-every project that has none. An explicit `--db` or `--vectors` turns the
-default off.
+**Note status.** A note's `status` is stored on the note and its sections. One
+value changes ranking: a `deprecated` note comes after current notes at the
+same hop, and the note that supersedes it takes its place. `vaultkg query`
+marks both.
 
-**Documentation.** The README, the MCP guide and the plugin's skill describe
-both changes. They no longer suggest a second, user-scope server for a vault
-outside the project; the default vault replaces it.
+**Links that start with a slash.** A Markdown link such as `/index.md` now
+resolves from the vault root only. A file of the same name beside the linking
+note used to win.
+
+**Codex.** The `vaultkg` plugin installs in Codex as well as Claude Code, from
+the same `flux-frontiers` marketplace.
 
 ## Upgrading
 
 `uv tool upgrade vault-kg` for a global install, or `pip install -U vault-kg`
-for library use. No rebuild is needed. If you added a user-scope `vaultkg`
-server to reach one vault from every project, remove it
-(`claude mcp remove vaultkg -s user`) and set `VAULTKG_REPO` instead, then
-restart Claude Code.
+for library use. It needs kgmodule-utils 0.40.0. Run `vaultkg build` on each
+vault to pick up the new links and statuses. If you filter on `X_KC_` relation
+names, drop the prefix.
 
 ---
 
