@@ -1,14 +1,10 @@
-"""Shared fixtures: a small vault exercising every link form, and a stub embedder."""
+"""Shared fixtures: a small vault exercising every link form."""
 
 from __future__ import annotations
 
-import hashlib
-import math
-import re
 from pathlib import Path
 
 import pytest
-from kg_utils.embedder import Embedder
 
 NOTES = {
     "wiki/concepts/Retrieval.md": """---
@@ -76,20 +72,3 @@ def vault(tmp_path: Path) -> Path:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
     return root
-
-
-class HashEmbedder(Embedder):
-    """Deterministic bag-of-words hashing embedder: no model download."""
-
-    dim = 64
-
-    def embed_texts(self, texts: list[str], encode_batch_size: int = 32) -> list[list[float]]:
-        out = []
-        for text in texts:
-            v = [0.0] * self.dim
-            for tok in re.findall(r"[a-z]+", text.lower()):
-                h = int(hashlib.md5(tok.encode()).hexdigest(), 16)
-                v[h % self.dim] += 1.0
-            norm = math.sqrt(sum(x * x for x in v)) or 1.0
-            out.append([x / norm for x in v])
-        return out

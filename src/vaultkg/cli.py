@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 def _open(vault: str) -> VaultKG:
     kg = VaultKG(vault)
-    if not kg.db_path.exists():
+    if not kg.is_built():
         raise click.ClickException(f"no graph at {kg.db_path}; run `vaultkg build` first")
     return kg
 

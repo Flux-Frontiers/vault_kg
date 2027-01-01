@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `kgmodule-utils>=0.41.0`, for `is_built()`.
+
+### Fixed
+
+- **A graph with no nodes is refused like a missing one.** An interrupted build
+  leaves one behind, and `stats`, `analyze` and `links` reported on it as if
+  the vault were empty. Every command that reads the graph now says to run
+  `vaultkg build`.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

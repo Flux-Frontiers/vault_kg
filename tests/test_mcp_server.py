@@ -28,6 +28,7 @@ import pytest
 from click.testing import CliRunner
 from kg_utils.mcp import CANONICAL_TOOLS, manifest
 from kg_utils.stats import stats_problems
+from kg_utils.testing import HashEmbedder
 from mcp import StdioServerParameters
 from mcp.client.session import ClientSession
 from mcp.client.stdio import stdio_client
@@ -35,7 +36,6 @@ from mcp.shared.memory import create_connected_server_and_client_session
 from mcp.types import CallToolResult
 
 import vaultkg
-from tests.conftest import HashEmbedder
 from vaultkg import mcp_server
 from vaultkg.cli import cli
 from vaultkg.module import VaultKG

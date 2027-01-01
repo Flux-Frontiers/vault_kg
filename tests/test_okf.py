@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 from kg_utils.specs import EdgeSpec, NodeSpec
+from kg_utils.testing import HashEmbedder
 
-from tests.conftest import HashEmbedder
 from vaultkg.cli import cli
 from vaultkg.extractor import VaultExtractor
 from vaultkg.module import DEPRECATED_FACTOR, VaultKG
@@ -163,7 +163,8 @@ def test_other_statuses_leave_ranking_alone(okf: Path, method: str) -> None:
         assert not any({"status_factor", "replaces"} & n["relevance"].keys() for n in nodes)
         return [(n["id"], n["relevance"]["semantic"]) for n in nodes]
 
-    assert ranking("status: archived\n") == ranking("")
+    # A comment, not a deleted line: the line number is part of the embedded text.
+    assert ranking("status: archived\n") == ranking("# no status\n")
 
 
 def test_cli_query_marks_status(built: VaultKG, monkeypatch: pytest.MonkeyPatch) -> None:
