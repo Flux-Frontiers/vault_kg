@@ -76,7 +76,8 @@ dependencies = [
     # 0.29.0: the MCP server is kg_utils.mcp's ([mcp] brings mcp itself),
     # VaultKG.stats() is the fleet stats shape, and LanceDB is gone.
     # 0.37.0: `vaultkg mcp --write-plugin`, which generates plugin/.
-    "kgmodule-utils[mcp]>=0.40.0",
+    # 0.41.0: is_built(), which tells an empty store from a built one.
+    "kgmodule-utils[mcp]>=0.41.0",
     "pyyaml>=6.0",
 ]
 
@@ -84,14 +85,14 @@ dependencies = [
 # The embedding model and the sqlite-vec index, for `vaultkg query` / `pack`
 # and the query / pack MCP tools. Without it everything else works; build
 # with --no-index.
-semantic = ["kgmodule-utils[semantic]>=0.40.0"]
+semantic = ["kgmodule-utils[semantic]>=0.41.0"]
 # `vaultkg add`: the SDK's converters (pymupdf4llm for PDF, anydoc for office
 # formats; pandoc, a system binary, for .tex/.html).
-ingest = ["kgmodule-utils[ingest]>=0.40.0"]
+ingest = ["kgmodule-utils[ingest]>=0.41.0"]
 # 2-D link graph (vaultkg viz): src/vaultkg/viz.py, imported only inside the
 # command. pyvis is not hand-listed: the renderer is kg_utils.viz.build_graph_html,
 # so this extra asks the SDK for it by name, as FLEET_STANDARDS.md requires.
-viz = ["kgmodule-utils[viz]>=0.40.0"]
+viz = ["kgmodule-utils[viz]>=0.41.0"]
 # 3-D folder tree and Looking Glass quilts (vaultkg quilt / vaultkg viz3d):
 # src/vaultkg/scene.py and viz3d.py. The render stack comes through
 # kgmodule-utils[viz3d-render,viz3d-qt] rather than hand-listed pyvista/PyQt5.
@@ -99,7 +100,7 @@ viz = ["kgmodule-utils[viz]>=0.40.0"]
 # pyvistaqt, which the viewer's QtInteractor needs (connectome_kg and
 # genealogy_kg carry the same line for the same reason).
 viz3d = [
-    "kgmodule-utils[viz3d-render,viz3d-qt]>=0.40.0",
+    "kgmodule-utils[viz3d-render,viz3d-qt]>=0.41.0",
     "pyvistaqt>=0.11.0",
     "quiltwright>=0.17.0",
 ]

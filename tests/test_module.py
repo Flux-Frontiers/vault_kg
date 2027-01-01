@@ -7,8 +7,8 @@ from pathlib import Path
 import kg_utils.pipeline
 import pytest
 from click.testing import CliRunner
+from kg_utils.testing import HashEmbedder
 
-from tests.conftest import HashEmbedder
 from vaultkg.cli import cli
 from vaultkg.module import CONFIG_FILE, VaultKG, load_config, normalize_node_id
 
@@ -182,6 +182,15 @@ def test_cli_query_pack_links_stats(built: VaultKG) -> None:
 def test_cli_requires_a_build(tmp_path: Path) -> None:
     r = CliRunner().invoke(cli, ["stats", "--vault", str(tmp_path)])
     assert r.exit_code != 0 and "run `vaultkg build` first" in r.output
+
+
+@pytest.mark.parametrize("args", [["stats"], ["analyze"], ["query", "x"], ["links", "Note.md"]])
+def test_cli_refuses_a_graph_with_no_nodes(tmp_path: Path, args: list[str]) -> None:
+    """An interrupted build leaves a graph file that holds nothing."""
+    with VaultKG(tmp_path) as kg:
+        kg.store.write([], [], wipe=True)
+    r = CliRunner().invoke(cli, [*args, "--vault", str(tmp_path)])
+    assert r.exit_code == 1 and "run `vaultkg build` first" in r.output
 
 
 def test_cli_snapshot_list_and_diff(vault: Path) -> None:

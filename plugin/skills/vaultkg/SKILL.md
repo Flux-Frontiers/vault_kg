@@ -334,7 +334,7 @@ install the tool again with the extra added, as in [Install](#install).
 
 | Message or symptom | Fix |
 |---|---|
-| CLI: ``no graph at <path>; run `vaultkg build` first`` | Run `vaultkg build --vault <vault>`. Check that `--vault` is the vault root |
+| CLI: ``no graph at <path>; run `vaultkg build` first`` (also shown for a graph with no nodes) | Run `vaultkg build --vault <vault>`. Check that `--vault` is the vault root |
 | MCP tool error: `vaultkg: no graph at <path>. Build it before serving it, or point --repo/--db at the built one.` | Build the vault and call again; no reconnect is needed. Or correct `--repo`, or set `VAULTKG_REPO` to a built vault |
 | CLI: ``no vector index; run `vaultkg build` without --no-index first`` | Run `vaultkg build` without `--no-index` |
 | MCP `query` or `pack`: `Vector store not found: <path>. Nothing has written it ...` | The same cause and fix. The other tools keep working |
